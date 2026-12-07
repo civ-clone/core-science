@@ -32,6 +32,7 @@ export interface IPlayerResearch extends IDataObject {
   complete(): Advance[];
   completed(CompleteAdvance: typeof Advance): boolean;
   cost(): Research;
+  offered(): (typeof Advance)[];
   player(): Player;
   progress(): Research;
   research(AdvanceToResearch: typeof Advance): void;
@@ -80,6 +81,11 @@ export declare class PlayerResearch
   cleared(): IPlayerResearchCleared | null;
   complete(): Advance[];
   completed(CompleteAdvance: typeof Advance): boolean;
+  /**
+   * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
+   *  order `available()` gives them.
+   */
+  offered(): (typeof Advance)[];
   cost(): Research;
   player(): Player;
   progress(): Research;
