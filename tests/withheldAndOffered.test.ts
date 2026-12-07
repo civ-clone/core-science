@@ -133,6 +133,14 @@ describe('PlayerResearch: Offered', (): void => {
     expect(playerResearch.offered()).to.eql([First, Second, Third]);
   });
 
+  it('allows every advance when a rule gives nothing back', (): void => {
+    const { playerResearch, First, Second, Third } = researching(
+      new Offered(new Criterion(() => true))
+    );
+
+    expect(playerResearch.offered()).to.eql([First, Second, Third]);
+  });
+
   it('sends what is offered to a client', (): void => {
     const { playerResearch, First } = researching(
       new Offered(new Effect(() => [First]))
