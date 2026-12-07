@@ -83,7 +83,8 @@ export declare class PlayerResearch
   completed(CompleteAdvance: typeof Advance): boolean;
   /**
    * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
-   *  order `available()` gives them.
+   *  order `available()` gives them. Each rule is given its own copy, so one that sorts or changes it in place
+   *  changes nothing else.
    */
   offered(): (typeof Advance)[];
   cost(): Research;

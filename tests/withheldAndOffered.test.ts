@@ -124,6 +124,15 @@ describe('PlayerResearch: Offered', (): void => {
     expect(playerResearch.available()).to.have.length(3);
   });
 
+  it('keeps available()’s order when a rule sorts its list in place', (): void => {
+    const { playerResearch, First, Second, Third } = researching(
+      new Offered(new Effect((research, available) => available.reverse())),
+      new Offered(new Effect((research, available) => available))
+    );
+
+    expect(playerResearch.offered()).to.eql([First, Second, Third]);
+  });
+
   it('sends what is offered to a client', (): void => {
     const { playerResearch, First } = researching(
       new Offered(new Effect(() => [First]))

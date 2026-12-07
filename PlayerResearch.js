@@ -127,12 +127,15 @@ class PlayerResearch extends DataObject_1.DataObject {
     }
     /**
      * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
-     *  order `available()` gives them.
+     *  order `available()` gives them. Each rule is given its own copy, so one that sorts or changes it in place
+     *  changes nothing else.
      */
     offered() {
         const available = this.available();
         return this._rulesRegistry
-            .process(Offered_1.default, this, available)
+            .get(Offered_1.default)
+            .filter((rule) => rule.validate(this, [...available]))
+            .map((rule) => rule.process(this, [...available]))
             .reduce((offered, allowed) => offered.filter((AdvanceType) => allowed.includes(AdvanceType)), available);
     }
     cost() {

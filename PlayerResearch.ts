@@ -228,13 +228,18 @@ export class PlayerResearch extends DataObject implements IPlayerResearch {
 
   /**
    * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
-   *  order `available()` gives them.
+   *  order `available()` gives them. Each rule is given its own copy, so one that sorts or changes it in place
+   *  changes nothing else.
    */
   offered(): (typeof Advance)[] {
     const available = this.available();
 
     return this._rulesRegistry
-      .process(Offered, this, available)
+      .get(Offered)
+      .filter((rule: Offered): boolean => rule.validate(this, [...available]))
+      .map((rule: Offered): (typeof Advance)[] =>
+        rule.process(this, [...available])
+      )
       .reduce(
         (
           offered: (typeof Advance)[],
