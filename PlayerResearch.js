@@ -6,9 +6,11 @@ const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const Complete_1 = require("./Rules/Complete");
 const Cost_1 = require("./Rules/Cost");
+const Offered_1 = require("./Rules/Offered");
 const Requirements_1 = require("./Rules/Requirements");
 const Yields_1 = require("./Yields");
 const Started_1 = require("./Rules/Started");
+const Withheld_1 = require("./Rules/Withheld");
 // What a player's research sends a client: the constructor adds them, and `onHydrated` adds any that a save from before
 //  one was added doesn't have.
 const playerResearchKeys = [
@@ -16,6 +18,7 @@ const playerResearchKeys = [
     'cleared',
     'complete',
     'cost',
+    'offered',
     'progress',
     'researching',
 ];
@@ -85,6 +88,13 @@ class PlayerResearch extends DataObject_1.DataObject {
     check() {
         if (this._researching !== null &&
             this._progress.value() >= this._cost.value()) {
+            if (this._rulesRegistry
+                .process(Withheld_1.default, this, this._researching)
+                .some((withheld) => withheld === true)) {
+                // Spent, and nothing gained: the player goes on researching the same advance.
+                this._progress.subtract(this._cost);
+                return;
+            }
             const completedResearch = new this._researching();
             this._complete.push(completedResearch);
             this._cleared = {
@@ -114,6 +124,19 @@ class PlayerResearch extends DataObject_1.DataObject {
     }
     completed(CompleteAdvance) {
         return this._complete.some((advance) => advance instanceof CompleteAdvance);
+    }
+    /**
+     * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
+     *  order `available()` gives them. Each rule is given its own copy, so one that sorts or changes it in place
+     *  changes nothing else.
+     */
+    offered() {
+        const available = this.available();
+        return this._rulesRegistry
+            .get(Offered_1.default)
+            .filter((rule) => rule.validate(this, [...available]))
+            .map((rule) => { var _a; return (_a = rule.process(this, [...available])) !== null && _a !== void 0 ? _a : available; })
+            .reduce((offered, allowed) => offered.filter((AdvanceType) => allowed.includes(AdvanceType)), available);
     }
     cost() {
         return this._cost;

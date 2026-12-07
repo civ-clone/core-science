@@ -13,10 +13,12 @@ import {
 import Advance from './Advance';
 import Complete from './Rules/Complete';
 import Cost from './Rules/Cost';
+import Offered from './Rules/Offered';
 import Player from '@civ-clone/core-player/Player';
 import Requirements from './Rules/Requirements';
 import { Research } from './Yields';
 import Started from './Rules/Started';
+import Withheld from './Rules/Withheld';
 
 /**
  * Why a player is researching nothing (civ-clone/web-renderer#726): they discovered `advance` (`completed`), or were
@@ -46,6 +48,7 @@ export interface IPlayerResearch extends IDataObject {
   complete(): Advance[];
   completed(CompleteAdvance: typeof Advance): boolean;
   cost(): Research;
+  offered(): (typeof Advance)[];
   player(): Player;
   progress(): Research;
   research(AdvanceToResearch: typeof Advance): void;
@@ -60,6 +63,7 @@ const playerResearchKeys: (keyof PlayerResearch)[] = [
   'cleared',
   'complete',
   'cost',
+  'offered',
   'progress',
   'researching',
 ];
@@ -172,6 +176,17 @@ export class PlayerResearch extends DataObject implements IPlayerResearch {
       this._researching !== null &&
       this._progress.value() >= this._cost.value()
     ) {
+      if (
+        this._rulesRegistry
+          .process(Withheld, this, this._researching)
+          .some((withheld: boolean): boolean => withheld === true)
+      ) {
+        // Spent, and nothing gained: the player goes on researching the same advance.
+        this._progress.subtract(this._cost);
+
+        return;
+      }
+
       const completedResearch = new this._researching();
 
       this._complete.push(completedResearch);
@@ -209,6 +224,33 @@ export class PlayerResearch extends DataObject implements IPlayerResearch {
     return this._complete.some(
       (advance: Advance): boolean => advance instanceof CompleteAdvance
     );
+  }
+
+  /**
+   * The advances the player is offered to choose from: those `available()`, narrowed by every `Offered` rule, in the
+   *  order `available()` gives them. Each rule is given its own copy, so one that sorts or changes it in place
+   *  changes nothing else.
+   */
+  offered(): (typeof Advance)[] {
+    const available = this.available();
+
+    return this._rulesRegistry
+      .get(Offered)
+      .filter((rule: Offered): boolean => rule.validate(this, [...available]))
+      .map(
+        (rule: Offered): (typeof Advance)[] =>
+          rule.process(this, [...available]) ?? available
+      )
+      .reduce(
+        (
+          offered: (typeof Advance)[],
+          allowed: (typeof Advance)[]
+        ): (typeof Advance)[] =>
+          offered.filter((AdvanceType: typeof Advance): boolean =>
+            allowed.includes(AdvanceType)
+          ),
+        available
+      );
   }
 
   cost(): Research {
