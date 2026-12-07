@@ -237,8 +237,9 @@ export class PlayerResearch extends DataObject implements IPlayerResearch {
     return this._rulesRegistry
       .get(Offered)
       .filter((rule: Offered): boolean => rule.validate(this, [...available]))
-      .map((rule: Offered): (typeof Advance)[] =>
-        rule.process(this, [...available])
+      .map(
+        (rule: Offered): (typeof Advance)[] =>
+          rule.process(this, [...available]) ?? available
       )
       .reduce(
         (

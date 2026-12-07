@@ -135,7 +135,7 @@ class PlayerResearch extends DataObject_1.DataObject {
         return this._rulesRegistry
             .get(Offered_1.default)
             .filter((rule) => rule.validate(this, [...available]))
-            .map((rule) => rule.process(this, [...available]))
+            .map((rule) => { var _a; return (_a = rule.process(this, [...available])) !== null && _a !== void 0 ? _a : available; })
             .reduce((offered, allowed) => offered.filter((AdvanceType) => allowed.includes(AdvanceType)), available);
     }
     cost() {
